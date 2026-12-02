@@ -17,4 +17,7 @@ on `seerr.192.168.0.36.nip.io`. Emby and Jellyfin are exposed publicly via
 the Cloudflare tunnel (`terraform/cloudflare`), straight to their Services.
 
 `terraform/{sonarr,radarr,prowlarr}/` configure each app through its API, one
-Terraform root and state per app.
+Terraform root and state per app. The exception is Radarr's HD-1080p profile
+and all custom formats: Recyclarr (config in `recyclarr/`) syncs those from
+the TRaSH Guides daily. Preview a config change with
+`kubectl -n media exec deploy/media-recyclarr -- recyclarr sync --preview`.

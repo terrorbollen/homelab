@@ -255,42 +255,15 @@ resource "radarr_quality_profile" "hd_720p" {
   ]
 }
 
-resource "radarr_quality_profile" "hd_1080p" {
-  name                     = "HD-1080p"
-  upgrade_allowed          = false
-  cutoff                   = 7
-  min_format_score         = 0
-  cutoff_format_score      = 0
-  min_upgrade_format_score = 1
-  language = {
-    id   = -2
-    name = "Original"
+# Recyclarr (charts/media-server/recyclarr) owns HD-1080p and its custom format scores.
+# Terraform must not manage it: updating a profile without format_items
+# resets every custom format score to 0.
+removed {
+  from = radarr_quality_profile.hd_1080p
+
+  lifecycle {
+    destroy = false
   }
-  quality_groups = [
-    {
-      qualities = [
-        { id = 30, name = "Remux-1080p", resolution = 1080, source = "bluray" }
-      ]
-    },
-    {
-      qualities = [
-        { id = 7, name = "Bluray-1080p", resolution = 1080, source = "bluray" }
-      ]
-    },
-    {
-      id   = 1002
-      name = "WEB 1080p"
-      qualities = [
-        { id = 3, name = "WEBDL-1080p", resolution = 1080, source = "webdl" },
-        { id = 15, name = "WEBRip-1080p", resolution = 1080, source = "webrip" }
-      ]
-    },
-    {
-      qualities = [
-        { id = 9, name = "HDTV-1080p", resolution = 1080, source = "tv" }
-      ]
-    }
-  ]
 }
 
 resource "radarr_quality_profile" "ultra_hd" {

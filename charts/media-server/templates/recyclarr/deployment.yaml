@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: media-recyclarr
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: recyclarr
+  template:
+    metadata:
+      labels:
+        app: recyclarr
+      annotations:
+        # The config files are subPath mounts, which never see ConfigMap
+        # updates, so roll the pod instead.
+        checksum/config: {{ include (print $.Template.BasePath "/recyclarr/configmap.yaml") . | sha256sum }}
+    spec:
+      containers:
+        - name: recyclarr
+          image: "{{ .Values.recyclarr.image.repository }}:{{ .Values.recyclarr.image.tag }}"
+          env:
+            - name: TZ
+              value: UTC
+            - name: RECYCLARR_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: recyclarr-credentials
+                  key: api_key
+            - name: RADARR_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: radarr-credentials
+                  key: api_key
+          resources:
+            {{- toYaml .Values.recyclarr.resources | nindent 12 }}
+          volumeMounts:
+            # State maps guide trash IDs to Radarr IDs; it must survive restarts.
+            - name: media-ssd
+              mountPath: /config
+              subPath: configs/recyclarr
+            - name: config
+              mountPath: /config/settings.yml
+              subPath: settings.yml
+            - name: config
+              mountPath: /config/recyclarr.yml
+              subPath: recyclarr.yml
+      volumes:
+        - name: media-ssd
+          persistentVolumeClaim:
+            claimName: media-ssd
+        - name: config
+          configMap:
+            name: media-recyclarr
