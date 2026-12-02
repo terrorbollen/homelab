@@ -255,7 +255,7 @@ resource "radarr_quality_profile" "hd_720p" {
   ]
 }
 
-# Recyclarr (charts/media-server/recyclarr) owns HD-1080p and its custom format scores.
+# Recyclarr (templates/recyclarr) owns HD-1080p and its custom format scores.
 # Terraform must not manage it: updating a profile without format_items
 # resets every custom format score to 0.
 removed {
