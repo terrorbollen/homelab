@@ -21,6 +21,12 @@
       "pinDigests": true
     },
     {
+      "description": "Skip digest-only updates: pinned digests move with version bumps, and re-pushed tags aren't worth a PR each",
+      "matchDatasources": ["docker"],
+      "matchUpdateTypes": ["digest"],
+      "enabled": false
+    },
+    {
       "description": "Never automerge major docker image or Helm chart bumps",
       "matchDatasources": ["docker", "helm"],
       "matchUpdateTypes": ["major"],
