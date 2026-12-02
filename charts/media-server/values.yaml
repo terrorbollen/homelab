@@ -64,6 +64,15 @@ radarr:
       cpu: 100m
       memory: 250Mi
 
+recyclarr:
+  image:
+    repository: ghcr.io/recyclarr/recyclarr
+    tag: 9.0.0
+  resources:
+    requests:
+      cpu: 10m
+      memory: 128Mi
+
 sonarr:
   image:
     repository: linuxserver/sonarr
