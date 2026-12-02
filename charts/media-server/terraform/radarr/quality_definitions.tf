@@ -152,7 +152,7 @@ resource "radarr_quality_definition" "hdtv_1080p" {
   title          = "HDTV-1080p"
   min_size       = 0
   max_size       = 60
-  preferred_size = 40
+  preferred_size = 30
 }
 
 resource "radarr_quality_definition" "webdl_1080p" {
@@ -160,7 +160,7 @@ resource "radarr_quality_definition" "webdl_1080p" {
   title          = "WEBDL-1080p"
   min_size       = 0
   max_size       = 60
-  preferred_size = 40
+  preferred_size = 30
 }
 
 resource "radarr_quality_definition" "webrip_1080p" {
@@ -168,7 +168,7 @@ resource "radarr_quality_definition" "webrip_1080p" {
   title          = "WEBRip-1080p"
   min_size       = 0
   max_size       = 60
-  preferred_size = 40
+  preferred_size = 30
 }
 
 resource "radarr_quality_definition" "bluray_1080p" {
@@ -176,7 +176,7 @@ resource "radarr_quality_definition" "bluray_1080p" {
   title          = "Bluray-1080p"
   min_size       = 0
   max_size       = 60
-  preferred_size = 40
+  preferred_size = 30
 }
 
 resource "radarr_quality_definition" "remux_1080p" {
