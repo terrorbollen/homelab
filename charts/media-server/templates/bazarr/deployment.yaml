@@ -17,31 +17,20 @@ spec:
     spec:
       automountServiceAccountToken: false
       securityContext:
-        runAsNonRoot: true
-        runAsUser: 1000
-        runAsGroup: 1000
-        fsGroup: 1000
-        fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: bazarr
           image: "{{ .Values.bazarr.image.repository }}:{{ .Values.bazarr.image.tag }}"
-          # containerforge images expect a read-only root; writable paths are
-          # the emptyDirs below
-          securityContext:
-            readOnlyRootFilesystem: true
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
           env:
             - name: TZ
               value: UTC
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
             - name: UMASK
               value: "0022"
-            - name: S6_READ_ONLY_ROOT
-              value: "1"
           ports:
             - name: http
               containerPort: 6767
@@ -72,10 +61,6 @@ spec:
             - name: media-ssd
               mountPath: /media
               subPath: library
-            - name: tmp
-              mountPath: /tmp
-            - name: run
-              mountPath: /run
       volumes:
         - name: config
           persistentVolumeClaim:
@@ -83,8 +68,3 @@ spec:
         - name: media-ssd
           persistentVolumeClaim:
             claimName: media-ssd
-        - name: tmp
-          emptyDir: {}
-        - name: run
-          emptyDir:
-            medium: Memory
