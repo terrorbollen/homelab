@@ -10,7 +10,7 @@ spec:
     - host: media.192.168.0.36.nip.io
       http:
         paths:
-          {{- range $path, $svc := dict "/transmission" "transmission" "/bazarr" "bazarr" "/sonarr" "sonarr" "/radarr" "radarr" "/prowlarr" "prowlarr" "/" "emby" }}
+          {{- range $path, $svc := dict "/transmission" "transmission" "/bazarr" "bazarr" "/sonarr" "sonarr" "/radarr" "radarr" "/prowlarr" "prowlarr" "/jellyfin" "jellyfin" "/" "emby" }}
           - path: {{ $path }}
             pathType: Prefix
             backend:
