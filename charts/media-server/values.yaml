@@ -3,8 +3,8 @@
 
 bazarr:
   image:
-    repository: oci.trueforge.org/containerforge/bazarr
-    tag: 1.6.2@sha256:3497611a529cce41180c65b84f591dad0ffe91d6eb5b0cad6e561ce1bcab6a11
+    repository: linuxserver/bazarr
+    tag: v1.6.2-ls375
   resources:
     requests:
       cpu: 75m
@@ -36,8 +36,8 @@ gluetun:
 
 jellyfin:
   image:
-    repository: oci.trueforge.org/containerforge/jellyfin
-    tag: 12.4.0@sha256:f2e16d83acd7afc9d2549128922188605cc9c6628404e5ed57b890ed94ef8336
+    repository: linuxserver/jellyfin
+    tag: 12.4ubu2604-ls62
   resources:
     requests:
       cpu: 75m
@@ -66,7 +66,7 @@ radarr:
 
 recyclarr:
   image:
-    repository: ghcr.io/recyclarr/recyclarr
+    repository: recyclarr/recyclarr
     tag: 9.0.0
   resources:
     requests:
@@ -84,7 +84,7 @@ sonarr:
 
 seerr:
   image:
-    repository: ghcr.io/seerr-team/seerr
+    repository: seerr/seerr
     tag: v3.5.2
   resources: {}
 

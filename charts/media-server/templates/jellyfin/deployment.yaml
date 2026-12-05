@@ -17,39 +17,20 @@ spec:
     spec:
       automountServiceAccountToken: false
       securityContext:
-        runAsNonRoot: true
-        runAsUser: 1000
-        runAsGroup: 1000
-        fsGroup: 1000
-        fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: jellyfin
           image: "{{ .Values.jellyfin.image.repository }}:{{ .Values.jellyfin.image.tag }}"
-          # containerforge images expect a read-only root; writable paths are
-          # the emptyDirs below
-          securityContext:
-            readOnlyRootFilesystem: true
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
           env:
             - name: TZ
               value: UTC
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
             - name: UMASK
               value: "0022"
-            - name: S6_READ_ONLY_ROOT
-              value: "1"
-            - name: JELLYFIN_CACHE_DIR
-              value: /cache
-            - name: JELLYFIN_CONFIG_DIR
-              value: /config
-            - name: JELLYFIN_DATA_DIR
-              value: /data
-            - name: JELLYFIN_LOG_DIR
-              value: /logs
           ports:
             - name: http
               containerPort: 8096
@@ -77,19 +58,21 @@ spec:
           volumeMounts:
             - name: config
               mountPath: /config
+            # The linuxserver image hardcodes data, cache and log dirs under
+            # /config; cache and logs stay off the 1Gi config PVC
+            - name: data
+              mountPath: /config/data
+            # jellyfin.db stores image paths as absolute /data/metadata/...
+            # from when the data dir was mounted here
             - name: data
               mountPath: /data
             - name: media-ssd
               mountPath: /media
               subPath: library
             - name: cache
-              mountPath: /cache
+              mountPath: /config/cache
             - name: logs
-              mountPath: /logs
-            - name: tmp
-              mountPath: /tmp
-            - name: run
-              mountPath: /run
+              mountPath: /config/log
             - name: shm
               mountPath: /dev/shm
       volumes:
@@ -106,11 +89,6 @@ spec:
           emptyDir: {}
         - name: logs
           emptyDir: {}
-        - name: tmp
-          emptyDir: {}
-        - name: run
-          emptyDir:
-            medium: Memory
         - name: shm
           emptyDir:
             medium: Memory
