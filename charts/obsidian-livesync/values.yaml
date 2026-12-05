@@ -20,7 +20,7 @@ couchdb:
     enabled: true
     image:
       repository: curlimages/curl
-      tag: "8.23.0"
+      tag: "8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93"
       pullPolicy: Always
     defaultDatabases:
       - obsidiannotes
@@ -93,13 +93,13 @@ couchdb:
   ## The CouchDB image
   image:
     repository: couchdb
-    tag: 3.5.3
+    tag: 3.5.3@sha256:0ba6b4b8dd823232185fa2c7de04634b925be62f97c9b7cbece7dd9119470e17
     pullPolicy: IfNotPresent
 
   ## Experimental integration with Lucene-powered fulltext search
   searchImage:
     repository: kocolosk/couchdb-search
-    tag: 0.2.0
+    tag: 0.2.0@sha256:2051ed964a50f3896beee577f8b0068c86fa923ffaa36dcf2f3694fe38acd188
     pullPolicy: IfNotPresent
 
   # -- Flip this to flag to include the Search container in each Pod
@@ -107,7 +107,7 @@ couchdb:
 
   initImage:
     repository: busybox
-    tag: 1.38.0
+    tag: 1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
     pullPolicy: Always
 
   ## CouchDB is happy to spin up cluster nodes in parallel, but if you encounter
@@ -332,7 +332,7 @@ couchdb:
     enabled: false
     image:
       repository: caligrafix/couchdb-autoscaler-placement-manager
-      tag: 0.3.0
+      tag: 0.3.0@sha256:ed4ef455baf710699b1ccb9163942ca280201187ee7c97c8caec85c268520038
 
   # Optional priority class to be used for CouchDB pods
   priorityClassName: ""
