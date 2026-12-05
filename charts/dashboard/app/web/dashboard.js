@@ -56,6 +56,12 @@ const groups = [
         icon: icon("emby"),
       },
       {
+        name: "Jellyfin",
+        desc: "Streaming",
+        url: lan("media", "/jellyfin/"),
+        icon: icon("jellyfin"),
+      },
+      {
         name: "Immich",
         desc: "Photos",
         url: lan("immich"),
