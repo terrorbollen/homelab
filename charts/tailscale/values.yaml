@@ -24,7 +24,7 @@ tailscale-operator:
 
     image:
       repository: tailscale/k8s-operator
-      tag: "v1.104.7"
+      tag: "v1.104.7@sha256:51ba104ff02afcc39f93189415c8b2f44fb6037e8592d626bfa52c3c8afc02f6"
       digest: ""
       pullPolicy: Always
     logging: "info" # info, debug, dev
@@ -37,7 +37,7 @@ tailscale-operator:
   proxyConfig:
     image:
       repository: tailscale/tailscale
-      tag: "v1.104.7"
+      tag: "v1.104.7@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4"
       digest: ""
     defaultTags: "tag:k8s"
     firewallMode: auto
