@@ -18,6 +18,8 @@
 - name: Share media disks over NFS
   hosts: nfs_servers
   become: true
+  vars:
+    nfs_options: rw,no_root_squash,insecure,async,no_subtree_check,anonuid=1000,anongid=1000
   tasks:
     - name: Mount disk
       ansible.posix.mount:
@@ -46,7 +48,7 @@
       ansible.builtin.copy:
         dest: /etc/exports
         content: |
-          {{ nfs_export }}{% for host in groups['all'] %} {{ hostvars[host].ansible_host }}(rw,no_root_squash,insecure,async,no_subtree_check,anonuid=1000,anongid=1000){% endfor %}
+          {{ nfs_export }}{% for host in groups['all'] %} {{ hostvars[host].ansible_host }}({{ nfs_options }}){% endfor %}
         owner: root
         group: root
         mode: "0644"
