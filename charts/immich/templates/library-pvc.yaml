@@ -1,9 +1,28 @@
+# Photo library on cube01's media SSD, over NFS. Static PV bound by
+# volumeName; Retain so deleting the claim never touches the photos.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: immich-library-ssd
+spec:
+  storageClassName: ""
+  persistentVolumeReclaimPolicy: Retain
+  capacity:
+    storage: {{ .Values.library.storage.size }}
+  accessModes:
+    - ReadWriteOnce
+  nfs:
+    server: 192.168.0.32
+    path: /mnt/ssd/immich
+---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: immich-library
+  name: immich-library-ssd
   namespace: {{ .Release.Namespace }}
 spec:
+  storageClassName: ""
+  volumeName: immich-library-ssd
   accessModes:
     - ReadWriteOnce
   resources:
