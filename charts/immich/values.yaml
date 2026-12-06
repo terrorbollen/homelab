@@ -22,7 +22,7 @@ immich:
   immich:
     persistence:
       library:
-        existingClaim: immich-library
+        existingClaim: immich-library-ssd
 
   valkey:
     enabled: true
@@ -61,5 +61,6 @@ postgres:
 
 library:
   storage:
-    # Same ~30Gi-free constraint as postgres above -- expand later.
-    size: 15Gi
+    # Nominal only: NFS doesn't enforce capacity, so the library can use
+    # whatever is free on the 1.8T SSD.
+    size: 1Ti
