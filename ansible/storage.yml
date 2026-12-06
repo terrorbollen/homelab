@@ -40,12 +40,13 @@
         update_cache: true
 
     # Owns the whole file so stale exports, like beelink's old /mnt/raid,
-    # go away.
+    # go away. Only the nodes may mount: no_root_squash gives any client
+    # root on the disk.
     - name: Export disk
       ansible.builtin.copy:
         dest: /etc/exports
         content: |
-          {{ nfs_export }} *(rw,no_root_squash,insecure,async,no_subtree_check,anonuid=1000,anongid=1000)
+          {{ nfs_export }}{% for host in groups['all'] %} {{ hostvars[host].ansible_host }}(rw,no_root_squash,insecure,async,no_subtree_check,anonuid=1000,anongid=1000){% endfor %}
         owner: root
         group: root
         mode: "0644"
