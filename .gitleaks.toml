@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+# SealedSecret values are encrypted for the cluster's controller key and safe
+# to commit. Matches only their ciphertext shape; a path condition is not used
+# because gitleaks skips allowlisted paths whole, before checking regexes.
+[[allowlists]]
+description = "SealedSecret ciphertext"
+regexes = ['''^Ag[A-Za-z0-9+/]{500,}={0,2}$''']
