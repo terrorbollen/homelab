@@ -37,6 +37,12 @@
       "matchPackageNames": ["oven/bun", "bun"],
       "groupName": "bun",
       "automerge": false
+    },
+    {
+      "description": "Hold major TypeScript bumps on the Dependency Dashboard: typescript-eslint crashes on a TypeScript major it doesn't support yet, failing the dashboard's bun run verify, and Renovate doesn't check its supported range. Approve once typescript-eslint supports the new major",
+      "matchPackageNames": ["typescript"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
     }
   ]
 }
