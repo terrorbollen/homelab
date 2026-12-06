@@ -1,4 +1,4 @@
-- name: Share spare disk on beelink over NFS
+- name: Carve media volume out of beelink's spare disk
   hosts: beelink
   become: true
   tasks:
@@ -15,19 +15,23 @@
         dev: /dev/ubuntu-vg/media
         fstype: ext4
 
-    - name: Mount volume
+- name: Share media disks over NFS
+  hosts: nfs_servers
+  become: true
+  tasks:
+    - name: Mount disk
       ansible.posix.mount:
-        path: /mnt/beelink
-        src: /dev/ubuntu-vg/media
+        path: "{{ nfs_export }}"
+        src: "{{ nfs_device }}"
         fstype: ext4
         state: mounted
 
     - name: Create media directory
       ansible.builtin.file:
-        path: /mnt/beelink/media
+        path: "{{ nfs_export }}/media"
         state: directory
-        owner: gigday
-        group: gigday
+        owner: "1000"
+        group: "1000"
         mode: "0777"
 
     - name: Install NFS server
@@ -35,13 +39,13 @@
         name: nfs-kernel-server
         update_cache: true
 
-    # Owns the whole file so the stale /mnt/raid export left from an earlier
-    # install goes away.
-    - name: Export volume
+    # Owns the whole file so stale exports, like beelink's old /mnt/raid,
+    # go away.
+    - name: Export disk
       ansible.builtin.copy:
         dest: /etc/exports
         content: |
-          /mnt/beelink *(rw,no_root_squash,insecure,async,no_subtree_check,anonuid=1000,anongid=1000)
+          {{ nfs_export }} *(rw,no_root_squash,insecure,async,no_subtree_check,anonuid=1000,anongid=1000)
         owner: root
         group: root
         mode: "0644"
@@ -57,3 +61,26 @@
     - name: Re-export shares
       ansible.builtin.command: exportfs -ra
       changed_when: true
+
+# Until media moves to Kubernetes NFS volumes, the media pods use cube01's
+# SSD through these host mounts.
+- name: Mount cube01's SSD on the other nodes
+  hosts: nfs_clients
+  become: true
+  tasks:
+    # present, not mounted: rewriting the entry must never remount the share
+    # under running pods. A fresh node picks it up on boot.
+    - name: Add SSD to fstab
+      ansible.posix.mount:
+        path: /mnt/ssd
+        src: 192.168.0.32:/mnt/ssd
+        fstype: nfs
+        opts: defaults,rw,nofail,x-systemd.automount,_netdev,x-systemd.requires=network-online.target
+        state: present
+
+    # beelink's /mnt/raid export never held data; cube02's entry for it fails
+    # on every boot.
+    - name: Remove stale /mnt/raid mount
+      ansible.posix.mount:
+        path: /mnt/raid
+        state: absent

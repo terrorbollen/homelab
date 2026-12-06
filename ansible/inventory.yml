@@ -5,5 +5,20 @@ all:
       ansible_user: gigday
     cube01:
       ansible_host: 192.168.0.32
+      ansible_user: isakfriis-jespersen
     cube02:
       ansible_host: 192.168.0.2
+      ansible_user: isak.friis-jespersen
+  children:
+    nfs_servers:
+      hosts:
+        beelink:
+          nfs_export: /mnt/beelink
+          nfs_device: /dev/ubuntu-vg/media
+        cube01:
+          nfs_export: /mnt/ssd
+          nfs_device: UUID=c257d874-6682-448c-8c68-40dc68b1b3e2
+    nfs_clients:
+      hosts:
+        beelink:
+        cube02:
