@@ -2,3 +2,12 @@
 ansible = "15.1.0"
 # ansible-lint gets its own venv, so it needs the bundled collections too.
 "pipx:ansible-lint" = { version = "26.11.1", uvx_args = "--with ansible==15.1.0" }
+argocd = "3.3.6"
+helm = "3.22.1"
+kubectl = "1.32.13"
+kubeseal = "0.41.2"
+"npm:cf" = "1.0.0-beta.26"
+# Runtime for npm: tools.
+node = "24.23.0"
+terraform = "1.15.1"
+
