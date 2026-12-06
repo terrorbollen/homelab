@@ -1,0 +1,4 @@
+[tools]
+ansible = "15.1.0"
+# ansible-lint gets its own venv, so it needs the bundled collections too.
+"pipx:ansible-lint" = { version = "26.11.1", uvx_args = "--with ansible==15.1.0" }

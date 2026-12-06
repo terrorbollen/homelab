@@ -1,0 +1,59 @@
+- name: Share spare disk on beelink over NFS
+  hosts: beelink
+  become: true
+  tasks:
+    - name: Create media logical volume
+      community.general.lvol:
+        vg: ubuntu-vg
+        lv: media
+        size: 300g
+        # Shrinking an ext4 LV in place destroys data; only grow by hand.
+        shrink: false
+
+    - name: Create ext4 filesystem
+      community.general.filesystem:
+        dev: /dev/ubuntu-vg/media
+        fstype: ext4
+
+    - name: Mount volume
+      ansible.posix.mount:
+        path: /mnt/beelink
+        src: /dev/ubuntu-vg/media
+        fstype: ext4
+        state: mounted
+
+    - name: Create media directory
+      ansible.builtin.file:
+        path: /mnt/beelink/media
+        state: directory
+        owner: gigday
+        group: gigday
+        mode: "0777"
+
+    - name: Install NFS server
+      ansible.builtin.apt:
+        name: nfs-kernel-server
+        update_cache: true
+
+    # Owns the whole file so the stale /mnt/raid export left from an earlier
+    # install goes away.
+    - name: Export volume
+      ansible.builtin.copy:
+        dest: /etc/exports
+        content: |
+          /mnt/beelink *(rw,no_root_squash,insecure,async,no_subtree_check,anonuid=1000,anongid=1000)
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Re-export shares
+
+    - name: Enable and start NFS server
+      ansible.builtin.systemd_service:
+        name: nfs-server
+        enabled: true
+        state: started
+
+  handlers:
+    - name: Re-export shares
+      ansible.builtin.command: exportfs -ra
+      changed_when: true
