@@ -87,3 +87,9 @@
       ansible.posix.mount:
         path: /mnt/raid
         state: absent
+
+    # The mount module leaves the directory behind when fstab has no entry.
+    - name: Remove /mnt/raid mount point
+      ansible.builtin.file:
+        path: /mnt/raid
+        state: absent
