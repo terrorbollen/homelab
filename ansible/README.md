@@ -4,6 +4,7 @@ Host setup that lives outside Kubernetes.
 
 - `storage.yml` shares the media disks over NFS: cube01's SSD at `/mnt/ssd`, and a 300G `media` LV carved out of beelink's spare space in `ubuntu-vg` at `/mnt/beelink`. It also keeps the `/mnt/ssd` client entries in beelink's and cube02's fstab.
 - `ssh.yml` allows only key logins on every node.
+- `nodes.yml` sets UTC and daily security updates everywhere, removes Docker (k3s has its own runtime), and runs cube02 headless.
 
 Ansible and ansible-lint come from mise (`.mise.toml` in the repo root); the collections used ship with the `ansible` package.
 
