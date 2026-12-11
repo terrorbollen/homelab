@@ -1,5 +1,6 @@
 import { runTurn, UserFacingError, type Emit, type Prices } from "./openai.ts";
 import { toolDefinitions, runTool } from "./tools.ts";
+import { getBackupStatus } from "./backup.ts";
 
 export type Config = {
   port: number;
@@ -10,6 +11,7 @@ export type Config = {
   tmdb: { url: string; key: string };
   mdblist: { url: string; key: string };
   transmission: { url: string };
+  kube: { url: string; tokenFile: string };
   maxToolRounds: number;
   keepAliveMs: number;
   pollMs: number;
@@ -44,6 +46,10 @@ export async function configFromEnv(): Promise<Config> {
     tmdb: { url: env("TMDB_URL", "https://api.themoviedb.org/3"), key: env("TMDB_API_KEY") },
     mdblist: { url: env("MDBLIST_URL", "https://api.mdblist.com"), key: env("MDBLIST_API_KEY") },
     transmission: { url: env("TRANSMISSION_URL") },
+    kube: {
+      url: env("KUBE_URL", "https://kubernetes.default.svc"),
+      tokenFile: env("KUBE_TOKEN_FILE", "/var/run/secrets/kubernetes.io/serviceaccount/token"),
+    },
     maxToolRounds: Number(env("MAX_TOOL_ROUNDS", "8")),
     keepAliveMs: 5_000,
     pollMs: 2_000,
@@ -123,6 +129,16 @@ export function createServer(cfg: Config) {
     idleTimeout: 30,
     routes: {
       "/api/health": new Response("ok"),
+      "/api/backup": {
+        GET: () =>
+          getBackupStatus(cfg).then(
+            (status) => Response.json(status),
+            (e: Error) => {
+              console.error(`backup status failed: ${e.message}`);
+              return Response.json({ error: e.message }, { status: 502 });
+            },
+          ),
+      },
       "/api/chat": {
         POST: async (req) => {
           // Any site the user visits could otherwise POST here as text/plain, which browsers send

@@ -1,4 +1,5 @@
 // Fake upstreams for the tests: every external service the agent calls, on random local ports.
+import { tmpdir } from "node:os";
 import { createServer, type Config } from "../agent/server.ts";
 
 // Fakes record whatever JSON they were sent, and tests reach into it freely.
@@ -71,6 +72,10 @@ export const toolCall = (id: string, name: string, args: unknown = {}): OpenAIEv
   ];
 };
 
+// In the cluster this is the projected ServiceAccount token.
+const kubeTokenFile = `${tmpdir()}/dashboard-test-kube-token`;
+await Bun.write(kubeTokenFile, "kube-token\n");
+
 export function setup(
   upstreams: {
     openai: ReturnType<typeof fake>;
@@ -79,6 +84,7 @@ export function setup(
     tmdb?: Routes;
     mdblist?: Routes;
     transmission?: Routes;
+    kube?: Routes;
     tmdbKey?: string;
   },
   overrides: Partial<Config> = {},
@@ -88,6 +94,7 @@ export function setup(
   const tmdb = fake(upstreams.tmdb ?? {});
   const mdblist = fake(upstreams.mdblist ?? {});
   const transmission = fake(upstreams.transmission ?? {});
+  const kube = fake(upstreams.kube ?? {});
   const server = createServer({
     port: 0,
     prompt: "test prompt",
@@ -103,6 +110,7 @@ export function setup(
     tmdb: { url: tmdb.url, key: upstreams.tmdbKey ?? "tmdb-v3-key" },
     mdblist: { url: mdblist.url, key: "mdb-key" },
     transmission: { url: `${transmission.url}/transmission/rpc` },
+    kube: { url: kube.url, tokenFile: kubeTokenFile },
     maxToolRounds: 8,
     keepAliveMs: 1_000,
     pollMs: 5,
@@ -128,6 +136,7 @@ export function setup(
     tmdb,
     mdblist,
     transmission,
+    kube,
   };
 }
 

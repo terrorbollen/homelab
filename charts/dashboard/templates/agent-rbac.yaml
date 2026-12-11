@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: dashboard-agent
+  namespace: {{ .Release.Namespace }}
+---
+# Read-only access to the backup CronJob and its Jobs, for the page's backup status.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: dashboard-read-backup
+  namespace: backup
+rules:
+  - apiGroups: ["batch"]
+    resources: ["cronjobs", "jobs"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dashboard-read-backup
+  namespace: backup
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: dashboard-read-backup
+subjects:
+  - kind: ServiceAccount
+    name: dashboard-agent
+    namespace: {{ .Release.Namespace }}
