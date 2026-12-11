@@ -92,16 +92,3 @@
         fstype: nfs
         opts: defaults,rw,nofail,x-systemd.automount,_netdev,x-systemd.requires=network-online.target
         state: present
-
-    # beelink's /mnt/raid export never held data; cube02's entry for it fails
-    # on every boot.
-    - name: Remove stale /mnt/raid mount
-      ansible.posix.mount:
-        path: /mnt/raid
-        state: absent
-
-    # The mount module leaves the directory behind when fstab has no entry.
-    - name: Remove /mnt/raid mount point
-      ansible.builtin.file:
-        path: /mnt/raid
-        state: absent
