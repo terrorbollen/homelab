@@ -47,6 +47,25 @@
         - /etc/apt/sources.list.d/docker.list
         - /etc/apt/keyrings/docker.asc
 
+    # Raspberry Pi OS ships its kernel, firmware and even libc6 from its own
+    # archive, which the Debian-only defaults never update. rpi-eeprom stays
+    # manual: rpi-eeprom-update flashes the bootloader on the next boot, and a
+    # bad flash can't be fixed remotely.
+    - name: Apply Raspberry Pi updates daily
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/52unattended-upgrades-raspberrypi
+        content: |
+          Unattended-Upgrade::Origins-Pattern {
+                  "origin=Raspberry Pi Foundation,codename=${distro_codename},label=Raspberry Pi Foundation";
+          };
+          Unattended-Upgrade::Package-Blacklist {
+                  "rpi-eeprom";
+          };
+        owner: root
+        group: root
+        mode: "0644"
+      when: inventory_hostname in ['cube01', 'cube02']
+
     # Left over from Raspberry Pi OS; NetworkManager configures the network.
     - name: Remove unused dhcpcd config
       ansible.builtin.file:
