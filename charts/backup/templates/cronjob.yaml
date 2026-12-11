@@ -68,11 +68,13 @@ spec:
                   ls -la "$out"
 
                   # The dashboard reads these sizes from the pod's status, so
-                  # it never needs R2 credentials. Assigned first: a failing
-                  # command substitution inside printf wouldn't stop the job.
-                  upload=$(rclone size --json "r2:homelab-backup/cluster/$day")
-                  bucket=$(rclone size --json r2:homelab-backup)
-                  printf '{"upload":%s,"bucket":%s}' "$upload" "$bucket" > /dev/termination-log
+                  # it never needs R2 credentials. Best-effort: the backup is
+                  # already uploaded, and failing here would report it as
+                  # failed and run it again.
+                  if upload=$(rclone size --json "r2:homelab-backup/cluster/$day") \
+                    && bucket=$(rclone size --json r2:homelab-backup); then
+                    printf '{"upload":%s,"bucket":%s}' "$upload" "$bucket" > /dev/termination-log
+                  fi
               volumeMounts:
                 - name: k3s
                   mountPath: /k3s

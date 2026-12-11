@@ -58,8 +58,8 @@ the sizes to its termination message, which Kubernetes keeps in the pod's status
 (`kubectl create job --from=cronjob/backup`) count, since they upload a real backup.
 
 `GET /api/backup` returns `{ lastSuccess: { finishedAt, uploadBytes, bucketBytes } | null, latest: { status,
-startedAt } | null, stale }`, where `status` is `succeeded`, `failed` or `running`, and the sizes are `null` for runs
-from before the job reported them. On failure it returns `{ error }` with HTTP 502.
+startedAt } | null, stale }`, where `status` is `succeeded`, `failed` or `running`, and the sizes are `null` when the run
+couldn't measure them or predates that. On failure it returns `{ error }` with HTTP 502.
 
 ## Working on it
 
