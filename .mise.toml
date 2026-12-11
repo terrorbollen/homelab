@@ -17,6 +17,8 @@ kubeseal = "0.41.2"
 "npm:renovate" = "45.15.3"
 # Runtime for the npm: tools above.
 node = "24.23.0"
+# actionlint uses it to check the workflows' run: scripts.
+shellcheck = "0.12.0"
 terraform = "1.15.1"
 yq = "4.54.3"
 
