@@ -1,4 +1,4 @@
-# 0013. Nodes boot unattended; the watchdog is armed on a supervised reboot
+# 0013. Nodes boot unattended; the hardware watchdog is set per node
 
 Status: Accepted
 Date: 2026-12-11
@@ -9,7 +9,7 @@ Three power cuts took all nodes down at once. The Pis came back on their own but
 
 ## Decision
 
-`ansible/boot.yml` and `ansible/storage.yml` make each boot reach the network and SSH on its own: the cubes' wired connection retries forever, media disks mount with `nofail` and NFS exports them only while mounted (`mp`), and every node keeps a persistent journal capped at 500M. The hardware watchdog (`RuntimeWatchdogSec=15s`, plus `iTCO_wdt` on beelink) is in the playbook behind the `never` and `watchdog` tags and is applied only right before a reboot someone is present for.
+`ansible/boot.yml` and `ansible/storage.yml` make each boot reach the network and SSH on its own: the cubes' wired connection retries forever, media disks mount with `nofail` and NFS exports them only while mounted (`mp`), and every node keeps a persistent journal capped at 500M. The hardware watchdog (`RuntimeWatchdogSec=15s`, plus `iTCO_wdt` on beelink) is set per node with `hardware_watchdog` in `ansible/inventory.yml`. It was meant to wait for a reboot someone is present for; on 2026-12-11 the cubes were armed remotely instead, after several unattended reboots had come back cleanly and cube02's failing SD card made a hang more likely. beelink stays off until someone is home, since its firmware may refuse the driver and it is the only control plane.
 
 ## Alternatives
 
@@ -20,6 +20,6 @@ Three power cuts took all nodes down at once. The Pis came back on their own but
 
 ## Consequences
 
-A slow router or a dead disk no longer costs remote access, and failed boots leave logs. Until the watchdog is armed, a node that hangs (rather than fails to boot) still needs a manual power cycle. beelink staying off after a power cut is a BIOS setting, outside Ansible.
+A slow router or a dead disk no longer costs remote access, and failed boots leave logs. A cube that freezes reboots itself within 15 seconds; beelink still needs a manual power cycle. The watchdog only catches freezes: a node that boots with SSH or networking broken keeps pinging it. beelink staying off after a power cut is a BIOS setting, outside Ansible.
 
-Revisit when: someone is present to reboot the nodes one at a time with `--tags watchdog` (see `docs/ansible.md`); then mark the watchdog part done.
+Revisit when: someone is home to arm beelink's watchdog (see `docs/ansible.md`).

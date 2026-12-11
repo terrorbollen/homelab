@@ -51,9 +51,8 @@
         - Flush journal to disk
 
     # The Pis' bcm2835 watchdog can't go above 15s; beelink's iTCO can.
-    # Every daemon-reload (apt runs them) re-reads this, so it only runs
-    # with --tags watchdog, right before a reboot you're there for; see
-    # docs/ansible.md.
+    # hardware_watchdog in the inventory says which nodes have it, since a
+    # broken watchdog reboots the node; see docs/ansible.md.
     - name: Reboot hung nodes with the hardware watchdog
       ansible.builtin.copy:
         dest: /etc/systemd/system.conf.d/watchdog.conf
@@ -63,9 +62,25 @@
         owner: root
         group: root
         mode: "0644"
-      tags: [never, watchdog]
+      when: hardware_watchdog | default(false)
+      notify: Reload systemd
+      tags: watchdog
+
+    - name: Leave the watchdog off elsewhere
+      ansible.builtin.file:
+        path: /etc/systemd/system.conf.d/watchdog.conf
+        state: absent
+      when: not (hardware_watchdog | default(false))
+      notify: Reload systemd
+      tags: watchdog
 
   handlers:
+    # systemd re-reads system.conf.d on daemon-reload, which arms or disarms
+    # the watchdog without a reboot.
+    - name: Reload systemd
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+
     - name: Restart journald
       ansible.builtin.systemd_service:
         name: systemd-journald
@@ -80,7 +95,7 @@
 - name: Load beelink's watchdog driver
   hosts: beelink
   become: true
-  tags: [never, watchdog]
+  tags: watchdog
   tasks:
     # Ubuntu blocklists watchdog drivers, and systemd-modules-load honours
     # the blocklist; modprobe by name doesn't.
@@ -100,6 +115,7 @@
         owner: root
         group: root
         mode: "0644"
+      when: hardware_watchdog | default(false)
 
     # Not started: the watchdog arms on the next boot.
     - name: Load the driver on boot
@@ -107,3 +123,4 @@
         name: itco-wdt
         enabled: true
         daemon_reload: true
+      when: hardware_watchdog | default(false)
