@@ -19,6 +19,6 @@ Keep a single control plane on beelink. Its database, token and sealed-secrets k
 
 ## Consequences
 
-When beelink is down, the API is down and pods don't reschedule; workloads already running on the cubes keep running. Recovery means a restore from the nightly backup, losing up to a day of cluster state.
+When beelink is down, the API is down and nothing reschedules. Pods that are already running keep running only while their node stays up: after a power cut or any reboot, no pods start anywhere until beelink is back. That's why access to the nodes lives outside the cluster ([0009](0009-tailscale-on-the-nodes.md)). Recovery means a restore from the nightly backup, losing up to a day of cluster state.
 
 Revisit when: the cubes boot from SSD or a third node with proper storage joins.

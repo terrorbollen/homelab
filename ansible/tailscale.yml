@@ -1,0 +1,79 @@
+- name: Run Tailscale on the nodes
+  hosts: all
+  become: true
+  vars_prompt:
+    - name: tailscale_auth_key
+      prompt: Tailscale auth key (only used by nodes that haven't joined; Enter to skip)
+      private: true
+  vars:
+    tailscale_repo: https://pkgs.tailscale.com/stable/{{ ansible_facts['distribution'] | lower }}
+    tailscale_release: "{{ ansible_facts['distribution_release'] }}"
+    # Each node routes only its own LAN IP, so SSH and Traefik stay reachable
+    # without Kubernetes. Pods resolve through the host's resolv.conf, so leave
+    # DNS alone.
+    tailscale_prefs: >-
+      --hostname={{ inventory_hostname }}
+      --advertise-routes={{ ansible_host }}/32
+      --accept-dns=false
+    tailscale_joined: >-
+      {{ (tailscale_status.stdout | default('{}', true) | from_json).BackendState | default('') == 'Running' }}
+  tasks:
+    # Same paths as Tailscale's install script: the auto-updater rewrites
+    # tailscale.list to switch tracks and fails without it.
+    - name: Add Tailscale's apt key
+      ansible.builtin.get_url:
+        url: "{{ tailscale_repo }}/{{ tailscale_release }}.noarmor.gpg"
+        dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Add Tailscale's apt repo
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/tailscale.list
+        content: |
+          deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] {{ tailscale_repo }} {{ tailscale_release }} main
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Install Tailscale
+      ansible.builtin.apt:
+        name: tailscale
+        update_cache: true
+      # A dry run doesn't add the repo, so apt can't find the package.
+      ignore_errors: "{{ ansible_check_mode }}"
+
+    - name: Start tailscaled at boot
+      ansible.builtin.systemd_service:
+        name: tailscaled
+        enabled: true
+        state: started
+      ignore_errors: "{{ ansible_check_mode }}"
+
+    # k3s turns forwarding on once it runs, but the route must work when it
+    # doesn't, and tailscaled reports it as broken to the control plane.
+    - name: Enable IPv4 forwarding
+      ansible.posix.sysctl:
+        name: net.ipv4.ip_forward
+        value: "1"
+        sysctl_file: /etc/sysctl.d/99-tailscale.conf
+
+    - name: Check whether the node has joined
+      ansible.builtin.command: tailscale status --json
+      register: tailscale_status
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Join the tailnet
+      ansible.builtin.command: >-
+        tailscale up --auth-key={{ tailscale_auth_key }} --advertise-tags=tag:node
+        --timeout=1m {{ tailscale_prefs }}
+      when: not tailscale_joined
+      changed_when: true
+      no_log: true
+
+    - name: Apply settings
+      ansible.builtin.command: tailscale set {{ tailscale_prefs }} --auto-update
+      changed_when: false
