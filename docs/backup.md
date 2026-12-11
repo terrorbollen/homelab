@@ -18,7 +18,7 @@ Terraform state for all roots lives in the same bucket under `tfstate/`.
 
 The job encrypts to the age public key in `charts/backup/values.yaml`
 (`ageRecipient`). The matching private key exists only in Bitwarden, as the
-Secure Note **`homelab backup age key`**. Neither the cluster nor R2 can
+note **`homelab backup age key`**. Neither the cluster nor R2 can
 decrypt a backup, so a leaked R2 credential, Cloudflare account or cluster
 exposes nothing from it. **If that note is lost, every backup is
 unreadable.**
