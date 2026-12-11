@@ -1,7 +1,8 @@
 # Dashboard
 
-The homelab start page at `dashboard.192.168.0.36.nip.io`: a grid of services, a filter, a ⌘K palette, and a media
-chat (⌘J) that knows the Sonarr/Radarr library, recommends with ratings and reviews, and can get titles.
+The homelab start page at `dashboard.192.168.0.36.nip.io`: a grid of services, a filter, a ⌘K palette, the state of
+the nightly backup, and a media chat (⌘J) that knows the Sonarr/Radarr library, recommends with ratings and reviews,
+and can get titles.
 
 ## How it runs
 
@@ -10,7 +11,7 @@ Two Deployments, no image build. Both mount their code from a ConfigMap that glo
 | Part    | Folder       | Runs in                         | Serves              |
 | ------- | ------------ | ------------------------------- | ------------------- |
 | `web`   | `app/web/`   | nginx (`dashboard`)             | `/` — page and JS   |
-| `agent` | `app/agent/` | Bun, stock image (`dashboard-agent`) | `/api` — the chat |
+| `agent` | `app/agent/` | Bun, stock image (`dashboard-agent`) | `/api` — the chat and backup status |
 
 ConfigMap keys can't hold a `/`, so both folders stay flat; any file added to them is deployed. Generated types,
 tests and tooling sit next to them and are never deployed (`.helmignore`).
@@ -44,6 +45,22 @@ Body `{ message, previousResponseId? }`, `Content-Type: application/json`. The r
 | `done`     | `{ responseId }`: send it as `previousResponseId` next turn       |
 | `error`    | `{ message }`: shown to the user                                  |
 
+## Backup status
+
+Nothing alerts on a failed [backup](../../docs/backup.md), so the line under the clock is where one shows up: when the
+last good backup finished, its size, and how full R2's free 10 GB is. It turns rose when the latest run failed or the
+last good one is over 26 hours old, and amber when the status can't be read. It links to the `backup` app in Argo CD,
+which has the job's logs.
+
+The agent lists the `backup` Jobs and their pods from the Kubernetes API, with a ServiceAccount whose Role grants only
+`list` on `jobs` and `pods` in the `backup` namespace (`agent-rbac.yaml`). It never touches R2: the backup job writes
+the sizes to its termination message, which Kubernetes keeps in the pod's status. Manual runs
+(`kubectl create job --from=cronjob/backup`) count, since they upload a real backup.
+
+`GET /api/backup` returns `{ lastSuccess: { finishedAt, uploadBytes, bucketBytes } | null, latest: { status,
+startedAt } | null, stale }`, where `status` is `succeeded`, `failed` or `running`, and the sizes are `null` when the run
+couldn't measure them or predates that. On failure it returns `{ error }` with HTTP 502.
+
 ## Working on it
 
 Everything runs from `app/`, with Bun pinned in `.tool-versions`, which mise reads.
@@ -70,6 +87,8 @@ There is no CI for this chart. Renovate's Bun bumps (image and `.tool-versions` 
      --show-only templates/agent-configmap.yaml --show-only templates/agent-deployment.yaml \
      --show-only templates/agent-service.yaml --show-only templates/agent-sealedsecret.yaml \
      | kubectl apply -n dashboard -f -
+   # Its RBAC spans two namespaces, which `kubectl apply -n` refuses.
+   helm template dashboard .. -n dashboard --show-only templates/agent-rbac.yaml | kubectl apply -f -
    ```
 
 2. `bun run tunnel` in one terminal: a port-forward to the agent that restarts itself, because kubectl drops it

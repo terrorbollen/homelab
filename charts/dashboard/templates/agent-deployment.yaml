@@ -15,6 +15,7 @@ spec:
         # The code lives in the ConfigMap, so roll the pod when it changes.
         checksum/code: {{ include (print $.Template.BasePath "/agent-configmap.yaml") . | sha256sum }}
     spec:
+      serviceAccountName: dashboard-agent
       containers:
         - name: bun
           image: {{ .Values.agent.image }}
@@ -44,6 +45,9 @@ spec:
               value: http://media-radarr.media.svc/radarr
             - name: TRANSMISSION_URL
               value: http://media-transmission.media.svc/transmission/rpc
+            # Lets Bun trust the Kubernetes API's certificate.
+            - name: NODE_EXTRA_CA_CERTS
+              value: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
           readinessProbe:
             httpGet:
               path: /api/health

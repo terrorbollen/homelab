@@ -265,3 +265,55 @@ const tick = () => {
 };
 tick();
 setInterval(tick, 10000);
+
+// Nothing alerts on a failed backup, so this line is where one shows up.
+const backup = document.getElementById("backup");
+backup.href = lan("argocd", "/applications/argocd/backup");
+const tones = {
+  ok: ["text-slate-400", "bg-emerald-400"],
+  running: ["text-slate-400", "bg-sky-400 animate-pulse"],
+  bad: ["text-rose-400", "bg-rose-500 shadow-[0_0_8px] shadow-rose-500"],
+  unknown: ["text-amber-300", "bg-amber-400"],
+};
+const ago = (iso) => {
+  const h = (Date.now() - Date.parse(iso)) / 3600000;
+  return h < 1 ? `${Math.round(h * 60)} min ago` : h < 48 ? `${Math.round(h)} h ago` : `${Math.round(h / 24)} days ago`;
+};
+const size = (bytes) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`);
+// R2's free storage; past it, storage is billed.
+const R2_FREE_GB = 10;
+const showBackup = (tone, text, title) => {
+  const [textClass, dotClass] = tones[tone];
+  backup.classList.remove(...Object.values(tones).map(([t]) => t));
+  backup.classList.add(textClass);
+  backup.querySelector(".dot").className = `dot h-2 w-2 rounded-full ${dotClass}`;
+  backup.querySelector(".text").textContent = text;
+  backup.title = title;
+  backup.hidden = false;
+};
+const loadBackup = () =>
+  fetch("/api/backup", { signal: AbortSignal.timeout(10000) })
+    .then(async (res) => {
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error);
+      return body;
+    })
+    .then(({ lastSuccess, latest, stale }) => {
+      let good = lastSuccess ? `last good ${ago(lastSuccess.finishedAt)}` : "no good backup yet";
+      if (lastSuccess?.uploadBytes != null)
+        good += ` · ${size(lastSuccess.uploadBytes)} · R2 ${(lastSuccess.bucketBytes / 1e9).toFixed(1)} of ${R2_FREE_GB} GB`;
+      const status = latest?.status;
+      const text =
+        status === "failed"
+          ? `Last backup failed · ${good}`
+          : status === "running"
+            ? `Backup running · ${good}`
+            : stale
+              ? `Backup overdue · ${good}`
+              : `Backup ok · ${good}`;
+      const tone = stale || status === "failed" ? "bad" : status === "running" ? "running" : "ok";
+      showBackup(tone, text, latest ? `Latest run started ${new Date(latest.startedAt).toLocaleString()}` : "");
+    })
+    .catch((e) => showBackup("unknown", "Backup status unavailable", e.message));
+loadBackup();
+setInterval(loadBackup, 5 * 60000);
