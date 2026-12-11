@@ -1,0 +1,94 @@
+- name: Base node setup
+  hosts: all
+  become: true
+  tasks:
+    # UTC, not local time: k3s runs CronJobs without a timeZone in the server
+    # node's zone, so changing beelink's would shift the backup schedule.
+    - name: Use UTC
+      community.general.timezone:
+        name: Etc/UTC
+
+    - name: Install unattended-upgrades
+      ansible.builtin.apt:
+        name: unattended-upgrades
+
+    # The distro defaults only take security updates and never reboot.
+    - name: Apply security updates daily
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/20auto-upgrades
+        content: |
+          APT::Periodic::Update-Package-Lists "1";
+          APT::Periodic::Unattended-Upgrade "1";
+        owner: root
+        group: root
+        mode: "0644"
+
+    # k3s ships its own containerd and runc; nothing runs on Docker.
+    - name: Remove Docker
+      ansible.builtin.apt:
+        name:
+          - containerd
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-ce
+          - docker-ce-cli
+          - docker-ce-rootless-extras
+          - docker-compose-plugin
+          - docker-model-plugin
+          - docker.io
+          - runc
+        state: absent
+
+    - name: Remove Docker's apt repo
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/apt/sources.list.d/docker.list
+        - /etc/apt/keyrings/docker.asc
+
+    # Left over from Raspberry Pi OS; NetworkManager configures the network.
+    - name: Remove unused dhcpcd config
+      ansible.builtin.file:
+        path: /etc/dhcpcd.conf
+        state: absent
+      when: inventory_hostname in ['cube01', 'cube02']
+
+- name: Run cube02 headless
+  hosts: cube02
+  become: true
+  tasks:
+    # The host Telegraf wrote to InfluxDB addresses that no longer exist; the
+    # in-cluster DaemonSet covers the node.
+    - name: Remove desktop and unused services
+      ansible.builtin.apt:
+        name:
+          - atop
+          - cups
+          - cups-browsed
+          - cups-daemon
+          - dphys-swapfile
+          - helm
+          - lightdm
+          - raspberrypi-ui-mods
+          - telegraf
+          - wayvnc
+        state: absent
+
+    - name: Remove their apt repos
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/apt/sources.list.d/helm-stable-debian.list
+        - /etc/apt/sources.list.d/influxdata.list
+        - /etc/apt/sources.list.d/influxdb.list
+        - /etc/apt/trusted.gpg.d/influxdata-archive.gpg
+        - /etc/apt/trusted.gpg.d/influxdb.asc
+        - /usr/share/keyrings/helm.gpg
+
+    - name: Boot to the console instead of the desktop
+      ansible.builtin.file:
+        src: /lib/systemd/system/multi-user.target
+        dest: /etc/systemd/system/default.target
+        state: link
