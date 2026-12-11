@@ -12,7 +12,7 @@ One file per decision, numbered in order. Copy [`template.md`](template.md) for 
 | [0006](0006-host-layer-in-ansible-apps-in-argo-cd.md)          | Host layer in Ansible, apps in Argo CD                        | Accepted |
 | [0007](0007-immich-library-on-ssd-databases-on-local-path.md)  | Immich library on the SSD over NFS, databases on local-path   | Accepted |
 | [0008](0008-encrypt-backups-with-age-key-only-in-bitwarden.md) | Encrypt backups with age, private key only in Bitwarden       | Accepted |
-| [0009](0009-tailscale-on-the-nodes.md)                         | Run Tailscale on each node, not only in the cluster           | Accepted |
+| [0009](0009-tailscale-on-the-nodes.md)                         | Run Tailscale on each node, not in the cluster                | Accepted |
 | [0010](0010-single-control-plane-on-beelink.md)                | Single control plane on beelink, backed up nightly            | Accepted |
 | [0011](0011-k3s-upgrades-through-ansible.md)                   | Upgrade k3s through an Ansible playbook                       | Accepted |
 | [0012](0012-checks-run-locally-no-ci.md)                       | Checks run locally through mise, no CI or pre-commit hooks    | Accepted |

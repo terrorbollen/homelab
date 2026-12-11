@@ -39,7 +39,7 @@ flowchart LR
         argo --> media[Media stack]
         argo --> apps[Immich · Obsidian sync · Portfolio]
         argo --> obs[Observability]
-        argo --> platform[Sealed Secrets · cert-manager · Tailscale]
+        argo --> platform[Sealed Secrets · cert-manager]
         cfd[cloudflared ×2]
     end
 
@@ -59,7 +59,7 @@ flowchart LR
 | **Notes** | Obsidian LiveSync on CouchDB, for real-time sync across devices |
 | **Web** | My portfolio at [friis-jespersen.dev](https://friis-jespersen.dev) |
 | **Observability** | kube-prometheus-stack, Loki + Promtail, Telegraf + InfluxDB2, Grafana |
-| **Platform** | Sealed Secrets, cert-manager, Tailscale operator, Cloudflare Tunnel |
+| **Platform** | Sealed Secrets, cert-manager, Cloudflare Tunnel |
 
 ## Under the hood
 
@@ -75,7 +75,7 @@ flowchart LR
 
 **Edge security.** `terraform/cloudflare` handles TLS 1.2+ enforcement, a WAF with an IP allowlist for the media apps, rate limiting, AI-crawler blocking, SPF/DMARC and tunnel routing.
 
-**Access tiers.** Public apps go through Cloudflare. Internal tools are reachable only from the LAN or over Tailscale. The Tailscale subnet router advertises only the three nodes, and `terraform/tailscale` holds the policy: the owner can reach Traefik, SSH and the Kubernetes API, nothing else on the LAN, and cluster devices can't initiate connections.
+**Access tiers.** Public apps go through Cloudflare. Internal tools are reachable only from the LAN or over Tailscale. Each node runs Tailscale outside the cluster and routes only its own IP, so access survives a cluster outage. `terraform/tailscale` holds the policy: the owner can reach Traefik, SSH and the Kubernetes API, nothing else on the LAN, and the nodes can't initiate connections.
 
 ## Design decisions
 
