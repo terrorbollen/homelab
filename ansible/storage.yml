@@ -19,14 +19,20 @@
   hosts: nfs_servers
   become: true
   vars:
-    nfs_options: rw,no_root_squash,insecure,async,no_subtree_check,anonuid=1000,anongid=1000
+    # mp only exports the disk while it's mounted, so clients never write
+    # onto the root disk underneath.
+    nfs_options: rw,mp,no_root_squash,insecure,async,no_subtree_check,anonuid=1000,anongid=1000
   tasks:
+    # nofail: a missing or slow disk must not drop the node into emergency
+    # mode, where SSH is down.
     - name: Mount disk
       ansible.posix.mount:
         path: "{{ nfs_export }}"
         src: "{{ nfs_device }}"
         fstype: ext4
+        opts: defaults,nofail,x-systemd.device-timeout=30s
         state: mounted
+      notify: Reload systemd
 
     - name: Create media directory
       ansible.builtin.file:
@@ -64,6 +70,12 @@
     - name: Re-export shares
       ansible.builtin.command: exportfs -ra
       changed_when: true
+
+    # Regenerates the mount units from fstab; otherwise systemd keeps the
+    # old options until the next boot.
+    - name: Reload systemd
+      ansible.builtin.systemd_service:
+        daemon_reload: true
 
 # Until media moves to Kubernetes NFS volumes, the media pods use cube01's
 # SSD through these host mounts.
