@@ -36,6 +36,7 @@ spec:
                   mkdir -p "$plain" "$out"
                   encrypt() { age -r "$AGE_RECIPIENT" -o "$out/$1"; }
                   fail() { echo "$*" >&2; exit 1; }
+                  day=$(date +%F)
 
                   # Without a source database, sqlite3 creates an empty one
                   # and backs that up instead of failing.
@@ -62,9 +63,16 @@ spec:
                     --exclude=emby/cache --exclude=emby/metadata . \
                     | encrypt configs.tar.gz.age
 
-                  rclone copy "$out" "r2:homelab-backup/cluster/$(date +%F)"
+                  rclone copy "$out" "r2:homelab-backup/cluster/$day"
                   rclone delete r2:homelab-backup/cluster --min-age 14d
                   ls -la "$out"
+
+                  # The dashboard reads these sizes from the pod's status, so
+                  # it never needs R2 credentials. Assigned first: a failing
+                  # command substitution inside printf wouldn't stop the job.
+                  upload=$(rclone size --json "r2:homelab-backup/cluster/$day")
+                  bucket=$(rclone size --json r2:homelab-backup)
+                  printf '{"upload":%s,"bucket":%s}' "$upload" "$bucket" > /dev/termination-log
               volumeMounts:
                 - name: k3s
                   mountPath: /k3s

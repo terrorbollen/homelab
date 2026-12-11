@@ -279,6 +279,9 @@ const ago = (iso) => {
   const h = (Date.now() - Date.parse(iso)) / 3600000;
   return h < 1 ? `${Math.round(h * 60)} min ago` : h < 48 ? `${Math.round(h)} h ago` : `${Math.round(h / 24)} days ago`;
 };
+const size = (bytes) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`);
+// R2's free storage; past it, storage is billed.
+const R2_FREE_GB = 10;
 const showBackup = (tone, text, title) => {
   const [textClass, dotClass] = tones[tone];
   backup.classList.remove(...Object.values(tones).map(([t]) => t));
@@ -295,8 +298,10 @@ const loadBackup = () =>
       if (!res.ok) throw new Error(body.error);
       return body;
     })
-    .then(({ lastSuccessAt, latest, stale }) => {
-      const good = lastSuccessAt ? `last good ${ago(lastSuccessAt)}` : "no good backup yet";
+    .then(({ lastSuccess, latest, stale }) => {
+      let good = lastSuccess ? `last good ${ago(lastSuccess.finishedAt)}` : "no good backup yet";
+      if (lastSuccess?.uploadBytes != null)
+        good += ` · ${size(lastSuccess.uploadBytes)} · R2 ${(lastSuccess.bucketBytes / 1e9).toFixed(1)} of ${R2_FREE_GB} GB`;
       const status = latest?.status;
       const text =
         status === "failed"

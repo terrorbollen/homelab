@@ -49,6 +49,12 @@ until the last backup made with it is 14 days old.
 
 ## Checking a backup
 
+The dashboard shows when the last good backup finished, its size and how
+full the bucket is (see `charts/dashboard/README.md`). After uploading, the
+job writes `rclone size --json` of that night's folder and of the whole
+bucket to its termination message, so the dashboard reads them from the
+pod's status and never needs R2 credentials.
+
 Before uploading anything, the job fails if the k3s database is missing
 (sqlite3 would otherwise back up an empty one it creates), if no
 sealed-secrets keys match, or if the configs folder is empty. A run that

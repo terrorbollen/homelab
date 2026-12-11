@@ -4,7 +4,8 @@ metadata:
   name: dashboard-agent
   namespace: {{ .Release.Namespace }}
 ---
-# Read-only access to the backup CronJob and its Jobs, for the page's backup status.
+# Read-only access to the backup's Jobs and their pods (whose status holds the
+# backup sizes), for the page's backup status.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -12,8 +13,11 @@ metadata:
   namespace: backup
 rules:
   - apiGroups: ["batch"]
-    resources: ["cronjobs", "jobs"]
-    verbs: ["get", "list"]
+    resources: ["jobs"]
+    verbs: ["list"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

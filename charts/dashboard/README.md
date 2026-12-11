@@ -47,16 +47,19 @@ Body `{ message, previousResponseId? }`, `Content-Type: application/json`. The r
 
 ## Backup status
 
-Nothing alerts on a failed [backup](../../docs/backup.md), so the line under the clock is where one shows up. It turns
-rose when the latest run failed or the last good one is over 26 hours old, and amber when the status can't be read.
-It links to the `backup` app in Argo CD, which has the job's logs.
+Nothing alerts on a failed [backup](../../docs/backup.md), so the line under the clock is where one shows up: when the
+last good backup finished, its size, and how full R2's free 10 GB is. It turns rose when the latest run failed or the
+last good one is over 26 hours old, and amber when the status can't be read. It links to the `backup` app in Argo CD,
+which has the job's logs.
 
-The agent reads the `backup` CronJob and its Jobs from the Kubernetes API, with a ServiceAccount whose Role grants only
-`get`/`list` on `cronjobs` and `jobs` in the `backup` namespace (`agent-rbac.yaml`). It never touches R2. Manual runs
+The agent lists the `backup` Jobs and their pods from the Kubernetes API, with a ServiceAccount whose Role grants only
+`list` on `jobs` and `pods` in the `backup` namespace (`agent-rbac.yaml`). It never touches R2: the backup job writes
+the sizes to its termination message, which Kubernetes keeps in the pod's status. Manual runs
 (`kubectl create job --from=cronjob/backup`) count, since they upload a real backup.
 
-`GET /api/backup` returns `{ lastSuccessAt, latest: { status, startedAt } | null, stale }`, where `status` is
-`succeeded`, `failed` or `running`, or `{ error }` with HTTP 502.
+`GET /api/backup` returns `{ lastSuccess: { finishedAt, uploadBytes, bucketBytes } | null, latest: { status,
+startedAt } | null, stale }`, where `status` is `succeeded`, `failed` or `running`, and the sizes are `null` for runs
+from before the job reported them. On failure it returns `{ error }` with HTTP 502.
 
 ## Working on it
 
