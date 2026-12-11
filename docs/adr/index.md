@@ -16,4 +16,4 @@ One file per decision, numbered in order. Copy [`template.md`](template.md) for 
 | [0010](0010-single-control-plane-on-beelink.md)                | Single control plane on beelink, backed up nightly            | Accepted |
 | [0011](0011-k3s-upgrades-through-ansible.md)                   | Upgrade k3s through an Ansible playbook                       | Accepted |
 | [0012](0012-checks-run-locally-no-ci.md)                       | Checks run locally through mise, no CI or pre-commit hooks    | Accepted |
-| [0013](0013-nodes-recover-from-power-cuts-unattended.md)       | Nodes boot unattended; watchdog armed on a supervised reboot  | Accepted |
+| [0013](0013-nodes-recover-from-power-cuts-unattended.md)       | Nodes boot unattended; watchdog set per node                  | Accepted |

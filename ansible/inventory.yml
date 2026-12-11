@@ -3,12 +3,17 @@ all:
     beelink:
       ansible_host: 192.168.0.36
       ansible_user: gigday
+      # Off until someone is home to check that the firmware lets iTCO_wdt
+      # reboot the machine; see docs/ansible.md.
+      hardware_watchdog: false
     cube01:
       ansible_host: 192.168.0.32
       ansible_user: isakfriis-jespersen
+      hardware_watchdog: true
     cube02:
       ansible_host: 192.168.0.2
       ansible_user: isak.friis-jespersen
+      hardware_watchdog: true
   children:
     nfs_servers:
       hosts:

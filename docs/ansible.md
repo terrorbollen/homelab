@@ -20,17 +20,17 @@ ansible-playbook -i ansible/inventory.yml ansible/storage.yml -K
 
 ## Hardware watchdog
 
-`boot.yml` sets systemd's `RuntimeWatchdogSec=15s` on every node and loads `iTCO_wdt` on beelink at boot (Ubuntu blocklists it). These tasks are tagged `never` and `watchdog`, so a plain run of `boot.yml` skips them. A broken watchdog reboots the node, and systemd re-reads the drop-in on every `daemon-reload` (apt triggers those too), so only apply them right before a reboot you're there for.
+`boot.yml` sets systemd's `RuntimeWatchdogSec=15s` on nodes with `hardware_watchdog: true` in `inventory.yml`, so a node that freezes reboots itself within 15 seconds. It only catches freezes: a node that boots but has SSH or networking broken keeps pinging the watchdog. The playbook arms it with a `daemon-reload`, no reboot needed, and removes it again on nodes set to `false`.
 
-To turn it on, one node at a time:
+The cubes have it on (armed 2026-12-11). beelink stays off until someone is home to test it, as a broken watchdog reboots the node: Ubuntu blocklists `iTCO_wdt`, so the play also loads that driver at boot. To turn it on, set `hardware_watchdog: true` for beelink, then:
 
 ```sh
-ansible-playbook -i ansible/inventory.yml ansible/boot.yml -K --tags watchdog --limit cube02
-ssh <node> sudo reboot
-ssh <node> 'journalctl -b _PID=1 | grep -i watchdog; sudo wdctl'
+ansible-playbook -i ansible/inventory.yml ansible/boot.yml -K --tags watchdog --limit beelink
+ssh beelink sudo reboot
+ssh beelink 'journalctl -b _PID=1 | grep -i watchdog; journalctl -k -b | grep -i tco; sudo wdctl'
 ```
 
-On beelink, also check `journalctl -k -b | grep -i tco` for a firmware lock ("NO_REBOOT"), which disables the driver.
+A firmware lock ("NO_REBOOT" in the kernel log) disables the driver; then leave it off.
 
 ## Tailscale
 
