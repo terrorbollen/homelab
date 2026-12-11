@@ -59,21 +59,25 @@
   become: true
   tasks:
     # The host Telegraf wrote to InfluxDB addresses that no longer exist; the
-    # in-cluster DaemonSet covers the node.
+    # in-cluster DaemonSet covers the node. Purge, as leftover config still
+    # runs: cups' logrotate script failed every night without cupsd.
     - name: Remove desktop and unused services
       ansible.builtin.apt:
         name:
           - atop
           - cups
           - cups-browsed
+          - cups-core-drivers
           - cups-daemon
           - dphys-swapfile
           - helm
+          - hplip
           - lightdm
           - raspberrypi-ui-mods
           - telegraf
           - wayvnc
         state: absent
+        purge: true
 
     - name: Remove their apt repos
       ansible.builtin.file:
