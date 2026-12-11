@@ -43,6 +43,11 @@
       "matchPackageNames": ["typescript"],
       "matchUpdateTypes": ["major"],
       "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Take bumps of our own backup image as soon as they're built: its tag is the Alpine version in charts/backup/image/Dockerfile, which already waited out the release age, and GHCR gives no timestamp to wait on",
+      "matchPackageNames": ["ghcr.io/terrorbollen/backup"],
+      "minimumReleaseAge": null
     }
   ]
 }
