@@ -1,10 +1,10 @@
 # Ansible
 
-Host setup that lives outside Kubernetes, in `ansible/`.
+Host setup that lives outside Kubernetes, in `ansible/`. The playbooks describe a freshly installed node, so a rebuild starts from Raspberry Pi OS Lite (bookworm, 64-bit) on the cubes and Ubuntu Server 24.04 on beelink. One-off cleanups of a node's own history are run once by hand and recorded in the PR, not kept as tasks.
 
 - `storage.yml` shares the media disks over NFS: cube01's SSD at `/mnt/ssd`, and a 300G `media` LV carved out of beelink's spare space in `ubuntu-vg` at `/mnt/beelink`. The disks mount with `nofail`, so a dead disk can't stop a node from booting, and are exported with `mp`, so nothing is shared while a disk is missing. It also keeps the `/mnt/ssd` client entries in beelink's and cube02's fstab.
 - `ssh.yml` allows only key logins on every node.
-- `nodes.yml` sets UTC and daily security updates everywhere (on the cubes also from the Raspberry Pi archive, except `rpi-eeprom`, which stays manual), removes Docker (k3s has its own runtime), and runs cube02 headless.
+- `nodes.yml` sets the hostname (k3s's node name), UTC and daily security updates everywhere (on the cubes also from the Raspberry Pi archive, except `rpi-eeprom`, which stays manual). On the cubes it also does what k3s needs from a Pi: no swap, the memory cgroup in `cmdline.txt`, and the 4K-page kernel (`kernel8.img`). The boot settings take effect on the next reboot.
 - `tailscale.yml` puts every node on the tailnet so remote access doesn't depend on Kubernetes (see below).
 - `boot.yml` helps the nodes come back after power cuts: NetworkManager on the cubes retries the wired connection forever, every node keeps a persistent journal capped at 500M, and it holds the hardware watchdog config (see below).
 
