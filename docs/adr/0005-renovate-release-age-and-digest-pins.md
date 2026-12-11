@@ -18,4 +18,4 @@ Automerged releases must be at least three days old, and releases without a time
 
 ## Consequences
 
-A re-pushed tag can't change what runs, and bad releases have three days to be pulled. Updates from registries without timestamps (ghcr, trueforge, OCI charts) wait on the Dependency Dashboard for a manual unpend, and fixes in a re-pushed tag wait for the next release.
+A re-pushed tag can't change what runs, and bad releases have three days to be pulled. Registries other than Docker Hub publish no release timestamps, so media images moved to Docker Hub (#123) rather than dropping the requirement; what remains on ghcr or OCI charts waits on the Dependency Dashboard for a manual unpend, and fixes in a re-pushed tag wait for the next release.

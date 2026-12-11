@@ -13,8 +13,9 @@ Keep a single control plane on beelink. Its database, token and sealed-secrets k
 
 ## Alternatives
 
-- Three-server HA with embedded etcd on the cubes: wears out the SD cards.
-- Remote servers over WAN for quorum: latency and link loss put quorum at risk.
+- Three-server HA with embedded etcd on the cubes: wears out the SD cards, and cube02 (a 4GB Pi 4) has little memory to spare.
+- Two servers: etcd needs a majority, so losing either one stops the cluster, which is worse than one.
+- Remote servers on a free cloud tier: etcd wants low latency, and when the home internet drops the local cluster can lose quorum.
 
 ## Consequences
 

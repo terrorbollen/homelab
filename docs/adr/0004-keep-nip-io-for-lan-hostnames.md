@@ -1,7 +1,7 @@
 # 0004. Keep nip.io for LAN hostnames
 
 Status: Accepted
-Date: 2026-11-01 (backfilled 2026-12-11 from e749499)
+Date: 2026-12-11 (backfilled 2026-12-11)
 
 ## Context
 
@@ -13,8 +13,8 @@ Keep nip.io and plain HTTP for LAN apps for now.
 
 ## Alternatives
 
-- Own domain with a wildcard certificate from cert-manager using DNS-01 on Cloudflare: real names and HTTPS on the LAN, but more to set up and a Cloudflare token in the cluster. Deferred, not rejected.
-- Tailscale HTTPS for LAN apps: also deferred.
+- Own domain with a wildcard record and a wildcard certificate from cert-manager using DNS-01 on Cloudflare: real names and HTTPS on the LAN and over Tailscale, TVs included. The preferred replacement, deferred as a separate project.
+- Tailscale names (`*.ts.net`): HTTPS too, but brings back the Tailscale operator with a proxy per app, and only devices signed into Tailscale can open them, so no TVs or guests.
 
 ## Consequences
 
