@@ -1,0 +1,109 @@
+- name: Keep the cubes' network up after power cuts
+  hosts: cube01:cube02
+  become: true
+  tasks:
+    - name: Read the wired connection's retries
+      ansible.builtin.command: nmcli -g connection.autoconnect-retries connection show "Wired connection 1"
+      register: wired_retries
+      changed_when: false
+      check_mode: false
+
+    # NetworkManager gives up DHCP after 4 tries, so a router that boots
+    # slower after a power cut leaves the cubes offline. 0 retries forever;
+    # only the per-connection setting documents that, not the global
+    # default. modify saves the profile and leaves the live connection alone.
+    - name: Retry the wired connection forever
+      ansible.builtin.command: nmcli connection modify "Wired connection 1" connection.autoconnect-retries 0
+      when: wired_retries.stdout != "0"
+      changed_when: true
+
+- name: Keep boot logs and reboot hung nodes
+  hosts: all
+  become: true
+  tasks:
+    - name: Create systemd drop-in directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      loop:
+        - /etc/systemd/journald.conf.d
+        - /etc/systemd/system.conf.d
+      tags: watchdog
+
+    # Raspberry Pi OS keeps the journal in RAM, so a failed boot leaves no
+    # logs. The cap keeps it off cube02's small SD card; syncs stay at the
+    # default to spare the cards.
+    - name: Keep a capped persistent journal
+      ansible.builtin.copy:
+        dest: /etc/systemd/journald.conf.d/90-persistent.conf
+        content: |
+          [Journal]
+          Storage=persistent
+          SystemMaxUse=500M
+        owner: root
+        group: root
+        mode: "0644"
+      notify:
+        - Restart journald
+        - Flush journal to disk
+
+    # The Pis' bcm2835 watchdog can't go above 15s; beelink's iTCO can.
+    # Every daemon-reload (apt runs them) re-reads this, so it only runs
+    # with --tags watchdog, right before a reboot you're there for; see
+    # docs/ansible.md.
+    - name: Reboot hung nodes with the hardware watchdog
+      ansible.builtin.copy:
+        dest: /etc/systemd/system.conf.d/watchdog.conf
+        content: |
+          [Manager]
+          RuntimeWatchdogSec=15s
+        owner: root
+        group: root
+        mode: "0644"
+      tags: [never, watchdog]
+
+  handlers:
+    - name: Restart journald
+      ansible.builtin.systemd_service:
+        name: systemd-journald
+        state: restarted
+
+    # journald only moves to /var/log/journal when asked, and on a node that
+    # booted with Storage=volatile nothing asks again until the next boot.
+    - name: Flush journal to disk
+      ansible.builtin.command: journalctl --flush
+      changed_when: true
+
+- name: Load beelink's watchdog driver
+  hosts: beelink
+  become: true
+  tags: [never, watchdog]
+  tasks:
+    # Ubuntu blocklists watchdog drivers, and systemd-modules-load honours
+    # the blocklist; modprobe by name doesn't.
+    - name: Add unit loading the driver
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/itco-wdt.service
+        content: |
+          [Unit]
+          Description=Load the iTCO hardware watchdog
+
+          [Service]
+          Type=oneshot
+          ExecStart=/usr/sbin/modprobe iTCO_wdt
+
+          [Install]
+          WantedBy=multi-user.target
+        owner: root
+        group: root
+        mode: "0644"
+
+    # Not started: the watchdog arms on the next boot.
+    - name: Load the driver on boot
+      ansible.builtin.systemd_service:
+        name: itco-wdt
+        enabled: true
+        daemon_reload: true
