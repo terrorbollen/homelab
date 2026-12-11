@@ -1,7 +1,7 @@
 # 0009. Run Tailscale on each node, not only in the cluster
 
 Status: Accepted
-Date: 2026-12-11 (backfilled 2026-12-11 from branch isak/host-tailscale)
+Date: 2026-12-11 (backfilled 2026-12-11 from PR #135)
 
 ## Context
 
