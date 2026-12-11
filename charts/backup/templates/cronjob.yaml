@@ -35,7 +35,11 @@ spec:
                   out=/work/out
                   mkdir -p "$plain" "$out"
                   encrypt() { age -r "$AGE_RECIPIENT" -o "$out/$1"; }
+                  fail() { echo "$*" >&2; exit 1; }
 
+                  # Without a source database, sqlite3 creates an empty one
+                  # and backs that up instead of failing.
+                  [ -s /k3s/db/state.db ] || fail "no k3s database at /k3s/db/state.db"
                   # .backup takes a consistent copy while k3s keeps writing.
                   sqlite3 /k3s/db/state.db ".backup '$plain/state.db'"
                   gzip -c "$plain/state.db" | encrypt state.db.gz.age
@@ -43,10 +47,15 @@ spec:
                   rm "$plain/state.db"
                   encrypt token.age < /k3s/token
 
+                  # An empty match is still a valid, empty list.
+                  [ -n "$(kubectl get secret -n kube-system \
+                    -l sealedsecrets.bitnami.com/sealed-secrets-key -o name)" ] \
+                    || fail "no sealed-secrets keys in kube-system"
                   kubectl get secret -n kube-system \
                     -l sealedsecrets.bitnami.com/sealed-secrets-key -o yaml \
                     | encrypt sealed-secrets-keys.yaml.age
 
+                  [ -n "$(ls -A /configs)" ] || fail "/configs is empty"
                   # Logs, cover art and Emby's metadata rebuild on their own.
                   tar -czf - -C /configs \
                     --exclude='*/logs' --exclude='*/MediaCover' \

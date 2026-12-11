@@ -49,6 +49,11 @@ until the last backup made with it is 14 days old.
 
 ## Checking a backup
 
+Before uploading anything, the job fails if the k3s database is missing
+(sqlite3 would otherwise back up an empty one it creates), if no
+sealed-secrets keys match, or if the configs folder is empty. A run that
+fails this way uploads nothing and deletes no old backups.
+
 `.mise.toml` pins age, the Bitwarden CLI and yq.
 
 ```sh
