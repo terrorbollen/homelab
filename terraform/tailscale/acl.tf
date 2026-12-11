@@ -2,14 +2,12 @@ resource "tailscale_acl" "policy" {
   acl = <<-EOF
     {
       "tagOwners": {
-        "tag:k8s-operator": ["${var.owner}"],
-        "tag:k8s":          ["tag:k8s-operator"],
         // The nodes themselves; see ansible/tailscale.yml
-        "tag:node":         ["${var.owner}"],
+        "tag:node": ["${var.owner}"],
       },
 
-      // Only the owner initiates connections. Tagged cluster devices get no
-      // rules, so a compromised pod or proxy can't reach the owner's devices.
+      // Only the owner initiates connections. The tagged nodes get no rules,
+      // so a compromised node can't reach the owner's devices.
       "acls": [
         {
           "action": "accept",
@@ -26,13 +24,12 @@ resource "tailscale_acl" "policy" {
         },
       ],
 
-      // Must match the routes in charts/tailscale/templates/tailscale-connector.yaml
-      // and ansible/tailscale.yml
+      // Must match the routes in ansible/tailscale.yml
       "autoApprovers": {
         "routes": {
-          "192.168.0.36/32": ["tag:k8s", "tag:node"],
-          "192.168.0.32/32": ["tag:k8s", "tag:node"],
-          "192.168.0.2/32":  ["tag:k8s", "tag:node"],
+          "192.168.0.36/32": ["tag:node"],
+          "192.168.0.32/32": ["tag:node"],
+          "192.168.0.2/32":  ["tag:node"],
         },
       },
 
