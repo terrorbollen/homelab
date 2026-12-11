@@ -19,30 +19,39 @@ spec:
             kubernetes.io/hostname: beelink
           containers:
             - name: backup
-              image: alpine:3.22
+              image: {{ .Values.image }}
+              env:
+                - name: AGE_RECIPIENT
+                  value: {{ required "ageRecipient is required" .Values.ageRecipient | quote }}
               envFrom:
                 - secretRef:
                     name: r2-credentials
               command: ["sh", "-euc"]
               args:
                 - |
-                  apk add --no-cache sqlite rclone kubectl >/dev/null
+                  set -o pipefail
+                  # Only age output goes into $out, which is uploaded whole.
+                  plain=/work/plain
                   out=/work/out
-                  mkdir -p "$out"
+                  mkdir -p "$plain" "$out"
+                  encrypt() { age -r "$AGE_RECIPIENT" -o "$out/$1"; }
 
                   # .backup takes a consistent copy while k3s keeps writing.
-                  sqlite3 /k3s/db/state.db ".backup '$out/state.db'"
-                  gzip "$out/state.db"
-                  cp /k3s/token "$out/token"
+                  sqlite3 /k3s/db/state.db ".backup '$plain/state.db'"
+                  gzip -c "$plain/state.db" | encrypt state.db.gz.age
+                  # Completed pods keep their emptyDir until the Job is cleaned up.
+                  rm "$plain/state.db"
+                  encrypt token.age < /k3s/token
 
                   kubectl get secret -n kube-system \
                     -l sealedsecrets.bitnami.com/sealed-secrets-key -o yaml \
-                    > "$out/sealed-secrets-keys.yaml"
+                    | encrypt sealed-secrets-keys.yaml.age
 
                   # Logs, cover art and Emby's metadata rebuild on their own.
-                  tar -czf "$out/configs.tar.gz" -C /configs \
+                  tar -czf - -C /configs \
                     --exclude='*/logs' --exclude='*/MediaCover' \
-                    --exclude=emby/cache --exclude=emby/metadata .
+                    --exclude=emby/cache --exclude=emby/metadata . \
+                    | encrypt configs.tar.gz.age
 
                   rclone copy "$out" "r2:homelab-backup/cluster/$(date +%F)"
                   rclone delete r2:homelab-backup/cluster --min-age 14d
