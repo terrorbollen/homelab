@@ -1,0 +1,11 @@
+apiVersion: v2
+name: descheduler
+description: A Helm chart for the Kubernetes descheduler, which spreads pods back out after drains
+
+type: application
+version: 0.1.0
+appVersion: "v0.34.0"
+dependencies:
+  - name: descheduler
+    version: "0.34.0"
+    repository: https://kubernetes-sigs.github.io/descheduler/

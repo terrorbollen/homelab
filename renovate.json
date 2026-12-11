@@ -45,6 +45,11 @@
       "dependencyDashboardApproval": true
     },
     {
+      "description": "Keep the descheduler within its tested Kubernetes range: each release is tested against its own minor and the two before it (v0.34 covers 1.32 to 1.34), and the cluster runs k3s 1.32. Raise the bound when k3s moves up",
+      "matchPackageNames": ["descheduler"],
+      "allowedVersions": "<0.35.0"
+    },
+    {
       "description": "Take bumps of our own backup image as soon as they're built: its tag is the Alpine version in charts/backup/image/Dockerfile, which already waited out the release age, and GHCR gives no timestamp to wait on",
       "matchPackageNames": ["ghcr.io/terrorbollen/backup"],
       "minimumReleaseAge": null

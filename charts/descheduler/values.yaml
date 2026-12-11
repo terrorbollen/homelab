@@ -1,0 +1,59 @@
+descheduler:
+  # With at most two evictions per run, a node that comes back from a reboot
+  # refills over an hour or two instead of all at once.
+  schedule: "*/30 * * * *"
+  deschedulerPolicy:
+    maxNoOfPodsToEvictTotal: 2
+    # Most pods declare no resource requests, so requests say little about how
+    # full a node is; read actual usage from k3s's metrics-server instead.
+    metricsProviders:
+      - source: KubernetesMetrics
+    profiles:
+      - name: default
+        pluginConfig:
+          - name: DefaultEvictor
+            args:
+              # Skip pods that can't run on another node, such as Immich, Emby
+              # and Jellyfin, which are pinned to beelink by nodeSelector.
+              nodeFit: true
+              # A pod moved by the last run, or restarted by a drain, settles
+              # first instead of being moved again right away.
+              minPodAge: 1h
+              podProtections:
+                # Local storage here is emptyDir scratch space. Only DaemonSets
+                # (never evicted) and the VPN (/dev/net/tun) mount hostPath in
+                # the pod itself; the media SSD's hostPath sits behind a PVC.
+                defaultDisabled:
+                  - PodsWithLocalStorage
+                # nodeFit ignores a PV's node affinity, so a pod on a local-path
+                # PV would only restart on the same node. This version can't
+                # limit the protection to one storage class, so the media pods
+                # on the media-ssd PVC stay put as well.
+                extraEnabled:
+                  - PodsWithPVC
+          # Spreads replicas of one Deployment, like portfolio, across nodes.
+          - name: RemoveDuplicates
+            args:
+              namespaces:
+                exclude:
+                  - kube-system
+          - name: LowNodeUtilization
+            args:
+              # By actual memory use: a node under 40% takes pods, a node over
+              # 65% gives them up, and a node in between is left alone. The wide
+              # gap keeps three nodes from passing pods back and forth. 65% of
+              # cube02's 4GB still leaves about 1.4GB free.
+              thresholds:
+                memory: 40
+              targetThresholds:
+                memory: 65
+              metricsUtilization:
+                source: KubernetesMetrics
+              evictableNamespaces:
+                exclude:
+                  - kube-system
+        plugins:
+          balance:
+            enabled:
+              - RemoveDuplicates
+              - LowNodeUtilization
