@@ -4,6 +4,9 @@ name: Backup image
 # the weekly run is what picks up its Alpine bumps in the Dockerfile.
 on:
   push:
+    # Only main: a branch build would publish the tag before review, and
+    # main's own run would then skip it as existing.
+    branches: [main]
     paths:
       - charts/backup/image/**
       - .github/workflows/backup-image.yml

@@ -32,8 +32,11 @@ The job's tools (sqlite, rclone, kubectl, age) come from
 `.github/workflows/backup-image.yml` and tagged with its Alpine version.
 Renovate bumps Alpine in the Dockerfile, the weekly workflow run builds the
 new tag, and Renovate then bumps the digest-pinned image in `values.yaml`.
-To rebuild an existing tag (e.g. after changing the package list), run the
-workflow by hand and update the digest yourself.
+The weekly run skips a tag that already exists, so fixes to the Alpine
+packages themselves (age, rclone, kubectl, sqlite) only arrive with the next
+Alpine release. To rebuild an existing tag sooner (e.g. for a package fix or
+after changing the package list), run the workflow by hand and update the
+digest yourself.
 
 ### Rotating the key
 
