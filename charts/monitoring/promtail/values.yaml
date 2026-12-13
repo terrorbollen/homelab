@@ -29,6 +29,12 @@ loki:
       enabled: true
       size: 10Gi
 
+  # The default 8GB cache made the pod request 9.8Gi, so beelink looked full
+  # to the scheduler while the cache held about 1.3Gi. The request follows
+  # this value (x1.2).
+  chunksCache:
+    allocatedMemory: 2048
+
   # Disable SimpleScalable microservice components
   write:
     replicas: 0

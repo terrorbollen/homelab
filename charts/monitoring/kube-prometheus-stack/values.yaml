@@ -18,6 +18,11 @@ kube-prometheus-stack:
       type: ClusterIP
       port: 9090
     prometheusSpec:
+      # About its usual use, so the scheduler sees how full cube02 is
+      # (Prometheus is tied there by its local-path PV).
+      resources:
+        requests:
+          memory: 1Gi
       storageSpec:
         volumeClaimTemplate:
           spec:
