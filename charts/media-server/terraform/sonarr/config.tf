@@ -48,7 +48,7 @@ resource "sonarr_naming" "naming" {
   colon_replacement_format   = 4
   daily_episode_format       = "{Series Title} - {Air-Date} - {Episode Title} {Quality Full}"
   multi_episode_style        = 5
-  rename_episodes            = false
+  rename_episodes            = true
   replace_illegal_characters = true
   season_folder_format       = "Season {season}"
   series_folder_format       = "{Series Title}"
