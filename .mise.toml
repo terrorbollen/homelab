@@ -5,7 +5,7 @@ age = "1.4.0"
 ansible = "15.1.0"
 # ansible-lint gets its own venv, so it needs the bundled collections too.
 "pipx:ansible-lint" = { version = "26.11.1", uvx_args = "--with ansible==15.1.0" }
-argocd = "3.3.6"
+argocd = "3.6.7"
 # bw, for the backup key in Bitwarden.
 bitwarden = "2026.11.1"
 gitleaks = "8.30.1"
